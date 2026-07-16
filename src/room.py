@@ -92,6 +92,7 @@ class Room:
                             if t == "join_complete":
                                 self.roomId = m.get('room')
                                 self.userId = m.get('user')
+                                await self.on_ready()
 
                             elif t == "polling":
                                 if self.userId and self.userId == m.get('user'):
