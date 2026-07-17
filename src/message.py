@@ -1,10 +1,15 @@
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Union
+from typing import TYPE_CHECKING, Union, List
 
 if TYPE_CHECKING:
     from chaat import Chaat
 
 from header import HEADER
+
+@dataclass
+class WebSockEmotion:
+    type: str = "emotion"
+    url: str = ""
 
 @dataclass
 class WebSockDataMessage:
@@ -13,6 +18,13 @@ class WebSockDataMessage:
     name: str
     type: str
     userid: str
+    emotion: str = None
+    append: List[Union[dict, WebSockEmotion]] = None
+
+    def __post_init__(self):
+        if isinstance(self.append, list):
+            for i, append in enumerate(self.append):
+                self.append[i] = WebSockEmotion(**append)
 
 @dataclass
 class WebSockData:
