@@ -1,14 +1,14 @@
 from dataclasses import dataclass
 import re
 import json
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, List, Union
 
 import aiohttp
 
 import base64
 import uuid
 
-from message import WebSockData
+from message import WebSockData, WebSockEmotion
 
 if TYPE_CHECKING:
     from chaat import Chaat
@@ -29,16 +29,22 @@ class Room:
     cookieToken: str = ""
     secWebSocketKey: str = base64.b64encode(uuid.uuid4().bytes).decode('utf-8')
 
-    async def send(self, text: str):
+    async def send(self, text: str = None, *, append: List[Union[dict, WebSockEmotion]] = None, emotion: str = None):
         if not self.client or not self.client.session:
             raise ValueError("Chaatのセッションが初期化されていません。")
+
+        message = {"type":"chat", "msg": text}
+        if append:
+            message["append"] = append
+        if emotion:
+            message["emotion"] = emotion
 
         data = {
             'action': 'sendData',
             'hash': self.hash,
             'profile_name': '匿名まかろん',
             'profile_color': '#000000',
-            'data': f'{{"type":"chat","msg":"{text}"}}',
+            'data': json.dumps(message),
             'csrf_token_check': self.client.token, 
         }
 

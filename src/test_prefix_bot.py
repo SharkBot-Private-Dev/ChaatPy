@@ -7,15 +7,26 @@ from room import Room
 async def hello(room: Room, message: WebSockData):
     await room.send("こんにちは！")
 
+async def stamp(room: Room, message: WebSockData):
+    await room.send(emotion="0e3459bd39a845c455148479bd418b00", append=[
+		{
+			"type": "emotion",
+			"url": "https://cdn.discordapp.com/avatars/1322100616369147924/ea2f4e3e91a7ed3e096567b34c070600.png"
+		}
+	])
+
 PREFIX = "!"
 COMMANDS = {
-    "hello": hello
+    "hello": hello,
+    "stamp": stamp
 }
 
 client = Chaat()
 room = client.get_room("bu5cuxcf")
 
 async def on_message(message: WebSockData):
+    print(message.__dict__)
+
     if not message.data.msg.startswith(PREFIX):
         return
     
