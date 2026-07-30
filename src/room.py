@@ -45,6 +45,23 @@ class Room:
         async with self.client.session.post('https://c.kuku.lu/room.php', headers=HEADER, data=data) as resp:
             await resp.text()
             return 
+
+    async def changeMyProfile(self, name: str = "", *, trip: str = "", color: str = "#000000"):
+        if not self.client or not self.client.session:
+            raise ValueError("Chaatのセッションが初期化されていません。")
+
+        data = {
+            'action': 'changeMyProfile',
+            'hash': self.hash,
+            'new_name': name,
+            'new_trip': trip,
+            'new_color': color,
+            'csrf_token_check': self.client.token, 
+        }
+
+        async with self.client.session.post('https://c.kuku.lu/room.php', headers=HEADER, data=data) as resp:
+            await resp.json()
+            return 
         
     async def on_message(self, message: WebSockData):
         pass

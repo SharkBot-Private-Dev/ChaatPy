@@ -34,9 +34,15 @@ async def on_ready():
 async def main():
     await client.login()
 
+    await room.changeMyProfile("テストBot")
+    await room.send("起動しました。\n!hello")
+
     room.on_message = on_message
     room.on_ready = on_ready
 
-    await room.join()
+    try:
+        await room.join()
+    except Exception as e:
+        print("ChaatException: ", e)
 
 asyncio.run(main())
