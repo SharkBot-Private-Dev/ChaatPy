@@ -1,11 +1,36 @@
 import asyncio
+import random
+import json
 
 from chaat import Chaat
 from message import WebSockData
 from room import Room
 
-async def hello(room: Room, message: WebSockData):
-    await room.send("こんにちは！")
+SAVEDATAS = {
+    "levels": {
+        "xp": {},
+        "level": {},
+        "nextlevelxp": {}
+    }
+}
+BOT_NAME = "テストBot"
+
+try:
+    with open("savedata.json", mode="r") as f:
+        SAVEDATAS = json.load(f)
+except:
+    print("セーブデータがありません。")
+
+async def help(room: Room, message: WebSockData):
+    await room.send("""===ヘルププラグイン===
+!help
+===挨拶プラグイン===
+!hello
+===レベルプラグイン===
+!rank
+===テストプラグイン===
+!stamp
+""")
 
 async def stamp(room: Room, message: WebSockData):
     await room.send(emotion="0e3459bd39a845c455148479bd418b00", append=[
@@ -15,17 +40,47 @@ async def stamp(room: Room, message: WebSockData):
 		}
 	])
 
+async def hello(room: Room, message: WebSockData):
+    await room.send("こんにちは！")
+
+async def rank(room: Room, message: WebSockData):
+    xp = SAVEDATAS["levels"]["xp"].get(message.data.userid, 0)
+    level = SAVEDATAS["levels"]["level"].get(message.data.userid, 0)
+    await room.send(f"{level}レベル ({xp}xp)")
+
 PREFIX = "!"
 COMMANDS = {
+    "help": help,
     "hello": hello,
-    "stamp": stamp
+    "stamp": stamp,
+    "rank": rank
 }
 
 client = Chaat()
 room = client.get_room("bu5cuxcf")
 
 async def on_message(message: WebSockData):
-    print(message.__dict__)
+    if message.data.name.split("#")[0] == BOT_NAME:
+        return
+    
+    # レベル
+    xp = SAVEDATAS["levels"]["xp"].get(message.data.userid)
+    level = SAVEDATAS["levels"]["level"].get(message.data.userid, 0)
+    if not xp:
+        SAVEDATAS["levels"]["xp"][message.data.userid] = random.randint(1, 3)
+    else:
+        SAVEDATAS["levels"]["xp"][message.data.userid] += random.randint(1, 3)
+
+        xp = SAVEDATAS["levels"]["xp"].get(message.data.userid)
+        nextlevelxp = SAVEDATAS["levels"]["nextlevelxp"].get(message.data.userid, 5)
+        if nextlevelxp <= xp:
+            SAVEDATAS["levels"]["level"][message.data.userid] = level + 1
+            nextlevelxp += (level + 1) * 5
+            SAVEDATAS["levels"]["nextlevelxp"][message.data.userid] = nextlevelxp
+            await room.send(f"レベルが{level + 1}にアップしたよ！")
+
+    if not message.data.msg:
+        return
 
     if not message.data.msg.startswith(PREFIX):
         return
@@ -45,8 +100,8 @@ async def on_ready():
 async def main():
     await client.login()
 
-    await room.changeMyProfile("テストBot")
-    await room.send("起動しました。\n!hello")
+    await room.changeMyProfile(BOT_NAME)
+    await room.send("起動しました。\n!helpですべてのコマンドを確認できます。")
 
     room.on_message = on_message
     room.on_ready = on_ready
@@ -54,6 +109,12 @@ async def main():
     try:
         await room.join()
     except Exception as e:
+        with open("savedata.json", mode="w") as f:
+            f.write(json.dumps(SAVEDATAS))
         print("ChaatException: ", e)
 
-asyncio.run(main())
+try:
+    asyncio.run(main())
+except KeyboardInterrupt:
+    with open("savedata.json", mode="w") as f:
+        f.write(json.dumps(SAVEDATAS))
